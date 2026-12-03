@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文案小助手</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --fg:#e8ecf3; --dim:#8b97a8; --acc:#4f8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg);
+         font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+         display:flex; align-items:center; justify-content:center; padding:24px; }
+  .wrap { width:100%; max-width:680px; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:.5px; }
+  .sub { color:var(--dim); font-size:14px; margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  textarea { width:100%; min-height:180px; resize:vertical; background:#0d1014; color:var(--fg);
+             border:1px solid var(--line); border-radius:10px; padding:14px; font-size:15px;
+             line-height:1.7; outline:none; font-family:inherit; }
+  textarea:focus { border-color:var(--acc); }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px; }
+  .stat { background:#0d1014; border:1px solid var(--line); border-radius:10px; padding:12px 10px; text-align:center; }
+  .stat b { display:block; font-size:22px; color:var(--acc); font-variant-numeric:tabular-nums; }
+  .stat span { font-size:12px; color:var(--dim); }
+  .row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  button { flex:1; min-width:120px; padding:11px 16px; border-radius:10px; border:1px solid var(--line);
+           background:#1d222c; color:var(--fg); font-size:14px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .hint { margin-top:14px; font-size:13px; color:var(--dim); line-height:1.7; }
+  footer { margin-top:18px; text-align:center; font-size:12px; color:#5c6675; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>文案小助手</h1>
+  <div class="sub">把文案贴进来，立刻看清长度、字数和空行。改闲鱼、写小红书都能用。</div>
+
+  <div class="card">
+    <textarea id="t" placeholder="把文案粘贴到这里……"></textarea>
+
+    <div class="stats">
+      <div class="stat"><b id="chars">0</b><span>字符（含空格）</span></div>
+      <div class="stat"><b id="nospace">0</b><span>字符（不含空格）</span></div>
+      <div class="stat"><b id="lines">0</b><span>行数</span></div>
+      <div class="stat"><b id="cjk">0</b><span>汉字</span></div>
+    </div>
+
+    <div class="row">
+      <button id="copy">复制全部</button>
+      <button id="trim" class="primary">清理空行</button>
+      <button id="clear">清空</button>
+    </div>
+
+    <div class="hint">提示：闲鱼、小红书这类平台对长度比较敏感，发之前先看一眼字符数。</div>
+  </div>
+
+  <footer>我的第一个上线页面 · 建在 GitHub Pages</footer>
+</div>
+
+<script>
+  const t = document.getElementById('t');
+  const el = { chars: document.getElementById('chars'), nospace: document.getElementById('nospace'),
+               lines: document.getElementById('lines'), cjk: document.getElementById('cjk') };
+
+  function update() {
+    const v = t.value;
+    el.chars.textContent = v.length;
+    el.nospace.textContent = v.replace(/\s/g, '').length;
+    el.lines.textContent = v ? v.split(/\n/).length : 0;
+    const cjk = v.match(/[\u4e00-\u9fa5]/g);
+    el.cjk.textContent = cjk ? cjk.length : 0;
+  }
+
+  t.addEventListener('input', update);
+
+  document.getElementById('trim').onclick = () => {
+    t.value = t.value.split(/\n/).map(s => s.trim()).filter(s => s !== '').join('\n');
+    update();
+  };
+
+  document.getElementById('clear').onclick = () => { t.value = ''; update(); t.focus(); };
+
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(t.value); }
+    catch (e) { t.select(); document.execCommand('copy'); }
+    const b = document.getElementById('copy');
+    b.textContent = '已复制';
+    setTimeout(() => { b.textContent = '复制全部'; }, 1200);
+  };
+
+  update();
+</script>
+</body>
+</html>
