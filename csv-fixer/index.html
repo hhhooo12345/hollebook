@@ -49,6 +49,9 @@
   button.primary:hover{background:var(--accent-dark)}
   button:disabled{opacity:.5;cursor:not-allowed}
   .hidden{display:none}
+  .toggle{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;color:var(--muted);cursor:pointer}
+  .toggle input{margin-top:3px}
+  .toggle b{color:var(--ink)}
   section{border-top:1px solid var(--line);margin-top:38px;padding-top:30px}
   h3{font-size:18px;margin:0 0 14px}
   .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -99,6 +102,11 @@
         <button class="primary" id="dl">Download QuickBooks CSV</button>
         <button id="reset">Try another file</button>
       </div>
+
+      <label class="toggle">
+        <input type="checkbox" id="cents">
+        <span>Amounts are in <b>cents</b> (Stripe / some processors) — divide by 100</span>
+      </label>
     </div>
   </div>
 
@@ -138,8 +146,9 @@
   var tbody = document.getElementById('tbody');
   var dlBtn = document.getElementById('dl');
   var resetBtn = document.getElementById('reset');
+  var centsBox = document.getElementById('cents');
 
-  var state = { rows: [], warnings: [], fileName: '' };
+  var state = { rows: [], warnings: [], fileName: '', raw: null };
 
   // ---------- CSV parsing (quotes, CRLF, BOM, delimiter sniff) ----------
   function sniffDelimiter(text) {
@@ -267,12 +276,13 @@
 
   function detectColumns(header) {
     var h = header.map(function (c) { return String(c).toLowerCase().trim(); });
-    var idx = { date: -1, desc: -1, amount: -1, debit: -1, credit: -1, balance: -1 };
+    var idx = { date: -1, desc: -1, amount: -1, debit: -1, credit: -1, balance: -1, currency: -1 };
     h.forEach(function (c, i) {
-      if (idx.date < 0 && /date|posted|buchung|datum|valuta|fecha|^data$|booked/.test(c)) idx.date = i;
+      if (idx.date < 0 && /date|posted|buchung|datum|valuta|fecha|^data$|booked|created/.test(c)) idx.date = i;
       if (idx.balance < 0 && /balance|saldo|solde|kontostand/.test(c)) idx.balance = i;
       if (idx.debit < 0 && /debit|withdraw|soll|out\b|paid out/.test(c)) idx.debit = i;
       if (idx.credit < 0 && /credit|deposit|haben|^in\b|paid in/.test(c)) idx.credit = i;
+      if (idx.currency < 0 && /currency|ccy|währung|moneda|devise/.test(c)) idx.currency = i;
       if (idx.desc < 0 && /desc|memo|details|payee|narrative|name|verwendungs|beschreib|libell|concepto|descrizione/.test(c)) idx.desc = i;
       if (idx.amount < 0 && /amount|value|sum|betrag|umsatz|summe|montant|importe|importo/.test(c)) idx.amount = i;
     });
@@ -283,7 +293,8 @@
     return idx;
   }
 
-  function buildRows(rows) {
+  function buildRows(rows, opts) {
+    opts = opts || {};
     var warnings = [];
     if (!rows.length) { warnings.push('The file looks empty.'); return { out: [], warnings: warnings }; }
 
@@ -322,6 +333,8 @@
       // a transaction with no date is useless for bookkeeping -> skip it
       if (!date) { noDate++; continue; }
       if (amount === null) { skipped++; continue; }
+
+      if (opts.cents) { amount = Math.round(amount) / 100; }
 
       var desc = '';
       if (cols.desc >= 0 && row[cols.desc]) desc = String(row[cols.desc]).trim();
@@ -366,6 +379,9 @@
       '</div>';
 
     var html = '';
+    if (centsBox && centsBox.checked) {
+      res.warnings = res.warnings.concat(['Amounts were divided by 100 (cents → units). Untick the box below if that is wrong.']);
+    }
     if (!res.out.length) {
       html += '<div class="msg bad">Nothing could be converted. Check that the file is a CSV and has a date and an amount.</div>';
     } else if (res.warnings.length) {
@@ -398,8 +414,16 @@
       var text = String(e.target.result).replace(/^\uFEFF/, '');
       var delimiter = sniffDelimiter(text);
       var rows = parseCSV(text, delimiter);
-      var res = buildRows(rows);
+      state.raw = rows;
+
+      // if the export has a currency column, amounts are usually in minor units (cents)
+      var probe = buildRows(rows, {});
+      var autoCents = !!(probe.cols && probe.cols.currency >= 0);
+      centsBox.checked = autoCents;
+
+      var res = buildRows(rows, { cents: autoCents });
       res.delimiter = delimiter;
+      res.autoCents = autoCents;
       render(res, file.name);
     };
     reader.readAsText(file, 'utf-8');
@@ -421,6 +445,14 @@
     out.classList.add('hidden');
     fileInput.value = '';
     state.rows = [];
+    state.raw = null;
+    centsBox.checked = false;
+  });
+
+  centsBox.addEventListener('change', function () {
+    if (!state.raw) return;
+    var res = buildRows(state.raw, { cents: centsBox.checked });
+    render(res, state.fileName);
   });
 
   dlBtn.addEventListener('click', function () {
