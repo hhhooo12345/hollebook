@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CSV Fixer — Turn bank exports into accounting-ready files</title>
-<meta name="description" content="Convert messy bank, Stripe and PayPal CSV exports into the three columns QuickBooks Online accepts. Runs entirely in your browser — your financial data never leaves your computer.">
+<title>CSV Fixer — bank exports to accounting-ready files</title>
+<meta name="description" content="Convert messy bank, credit card, Stripe and PayPal CSV exports into import-ready files for QuickBooks Online, Xero or generic bookkeeping software. Batch, reconcile, deduplicate. Runs entirely in your browser.">
 <style>
   :root{
     --bg:#fbfbfa; --ink:#15171a; --muted:#5f6672; --line:#e4e3df;
@@ -15,51 +15,57 @@
   body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
     -webkit-font-smoothing:antialiased}
-  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
-  header{padding:24px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  header{padding:22px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700}
   .dot{width:22px;height:22px;border-radius:6px;background:var(--accent);position:relative;display:inline-block}
   .dot:after{content:"";position:absolute;inset:6px;border:2px solid #fff;border-radius:2px}
   .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff}
-  h1{font-size:40px;line-height:1.15;letter-spacing:-1.1px;margin:26px 0 14px;font-weight:800}
-  .lede{font-size:18px;color:var(--muted);margin:0 0 26px;max-width:660px}
-  .drop{border:2px dashed #cfcdc6;border-radius:16px;background:var(--card);padding:38px 22px;text-align:center;transition:.15s;cursor:pointer}
+  h1{font-size:38px;line-height:1.15;letter-spacing:-1px;margin:22px 0 12px;font-weight:800}
+  .lede{font-size:17px;color:var(--muted);margin:0 0 24px;max-width:680px}
+  .drop{border:2px dashed #cfcdc6;border-radius:16px;background:var(--card);padding:34px 22px;text-align:center;transition:.15s;cursor:pointer}
   .drop:hover,.drop.over{border-color:var(--accent);background:#f7faff}
-  .drop .big{font-size:30px;margin-bottom:8px}
+  .drop .big{font-size:28px;margin-bottom:8px}
   .drop p{margin:0 0 4px;font-weight:600}
   .drop small{color:var(--muted)}
   #file{display:none}
-  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:20px}
-  .panel h2{font-size:16px;margin:0 0 12px}
-  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
-  .kv div{background:#fafaf8;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
-  .kv b{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:2px}
-  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:18px 0;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .field{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}
+  select,input[type=text],input[type=number]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:180px}
+  .hidden{display:none}
+  .filecard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:14px}
+  .filecard h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+  .filecard h3 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
+  .mini{font-size:12.5px;color:var(--muted)}
+  .pill{font-size:11.5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#fafaf8;color:var(--muted)}
+  .pill.ok{border-color:#bbf7d0;background:#f0fdf4;color:#14532d}
+  .pill.warn{border-color:#fde68a;background:var(--warn-bg);color:#713f12}
+  .pill.bad{border-color:#fecaca;background:#fef2f2;color:#7f1d1d}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-top:10px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
   .neg{color:var(--bad)}
-  .scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px}
-  .msg{border-radius:10px;padding:12px 14px;font-size:14px;margin-top:14px}
-  .msg.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+  .scroll{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .msg{border-radius:10px;padding:10px 12px;font-size:13.5px;margin-top:10px}
   .msg.warn{background:var(--warn-bg);border:1px solid #fde68a;color:#713f12}
   .msg.bad{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
-  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-  button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer}
+  .msg.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary:hover{background:var(--accent-dark)}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  .hidden{display:none}
-  .toggle{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:14px;color:var(--muted);cursor:pointer}
-  .toggle input{margin-top:3px}
-  .toggle b{color:var(--ink)}
-  section{border-top:1px solid var(--line);margin-top:38px;padding-top:30px}
-  h3{font-size:18px;margin:0 0 14px}
-  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
-  .cols div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;color:var(--muted)}
-  .cols b{display:block;color:var(--ink);margin-bottom:4px;font-size:14px}
-  footer{padding:34px 0 60px;color:var(--muted);font-size:13px;margin-top:30px;border-top:1px solid var(--line)}
+  button.small{padding:6px 10px;font-size:12.5px}
+  .total{margin-top:12px;display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px}
+  .total b{font-variant-numeric:tabular-nums}
+  .reconrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .reconrow input{min-width:220px}
+  section{border-top:1px solid var(--line);margin-top:34px;padding-top:26px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .cols div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13.5px;color:var(--muted)}
+  .cols b{display:block;color:var(--ink);margin-bottom:4px}
+  footer{padding:30px 0 50px;color:var(--muted);font-size:12.5px;margin-top:26px;border-top:1px solid var(--line)}
   a{color:var(--accent)}
-  @media(max-width:640px){h1{font-size:30px}}
+  @media(max-width:640px){h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -72,65 +78,56 @@
 
   <h1>Your bank CSV, fixed in one drop.</h1>
   <p class="lede">
-    Turn messy bank, Stripe and PayPal exports into the three columns QuickBooks Online accepts —
-    correct dates, correct amounts, credits pointing the right way.
-    <b>Everything happens in your browser. Your file never leaves this computer.</b>
+    Turn messy bank, credit card, Stripe and PayPal exports into files QuickBooks Online, Xero or your bookkeeping
+    software accepts. Drop many files at once — dates, amounts, debit/credit signs and totals are handled.
+    <b>Everything happens in your browser. Your files never leave this computer.</b>
   </p>
 
   <div class="drop" id="drop">
     <div class="big">📄</div>
-    <p>Drop your CSV here, or click to choose a file</p>
-    <small>CSV from any bank, Stripe, PayPal or card issuer</small>
-    <input type="file" id="file" accept=".csv,.txt,text/csv">
+    <p>Drop your CSV files here, or click to choose files</p>
+    <small>Multiple files supported · CSV from any bank, Stripe, PayPal or card issuer</small>
+    <input type="file" id="file" accept=".csv,.txt,text/csv" multiple>
   </div>
 
-  <div id="out" class="hidden">
-    <div class="panel">
-      <h2>What we found</h2>
-      <div class="kv" id="kv"></div>
-      <div id="msgs"></div>
-
-      <h2 style="margin-top:18px">Preview (first 8 rows)</h2>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-
-      <div class="actions">
-        <button class="primary" id="dl">Download QuickBooks CSV</button>
-        <button id="reset">Try another file</button>
-      </div>
-
-      <label class="toggle">
-        <input type="checkbox" id="cents">
-        <span>Amounts are in <b>cents</b> (Stripe / some processors) — divide by 100</span>
-      </label>
+  <div id="controls" class="bar hidden">
+    <div class="field">
+      <label for="fmt">Output format</label>
+      <select id="fmt">
+        <option value="qbo">QuickBooks Online (Date, Description, Amount)</option>
+        <option value="xero">Xero (Date, Amount, Payee, Description)</option>
+        <option value="generic">Generic (Date, Description, Amount)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="mode">Amount columns</label>
+      <select id="mode">
+        <option value="signed">One signed column</option>
+        <option value="debitcredit">Separate Debit / Credit</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>&nbsp;</label>
+      <button id="dlall" class="primary">Download all</button>
     </div>
   </div>
 
-  <section>
-    <h3>What it fixes</h3>
-    <div class="cols">
-      <div><b>Mixed date formats</b>30/11/2026, 11/30/2026, "30 Nov 2026" — all become 2026-11-30.</div>
-      <div><b>Messy amounts</b>$1,234.56, (45.00), 45.00-, 1.234,56 — all become a plain signed number.</div>
-      <div><b>Debit / Credit columns</b>Two columns with amounts? They get merged into one signed column.</div>
-      <div><b>Junk rows</b>Summary lines, blank rows, "Balance carried forward" — dropped.</div>
-    </div>
-  </section>
+  <div id="results"></div>
 
   <section>
-    <h3>Why this exists</h3>
+    <h3 style="font-size:16px;margin:0 0 12px">What it handles</h3>
     <div class="cols">
-      <div><b>No upload</b>Most converters send your statements to a server. This page has no server — the parsing runs in your browser.</div>
-      <div><b>No subscription</b>Planned as a one-time purchase. No account, no monthly fee.</div>
-      <div><b>Honest limits</b>We support the common three-column layout first. If your bank's export breaks it, tell us — that is the feedback we need.</div>
+      <div><b>Batch</b>Drop 50 statements at once — one clean file each.</div>
+      <div><b>Mixed dates</b>30/11/2026, 11/30/2026, 30 Nov 2026 → 2026-11-30.</div>
+      <div><b>Messy amounts</b>$1,234.56 · (45.00) · 45.00- · 1.234,56 · 2999 cents → clean numbers.</div>
+      <div><b>Debit / Credit</b>Two columns merged into one signed column (or kept separate).</div>
+      <div><b>Duplicates</b>Identical date + amount + description rows are flagged.</div>
+      <div><b>Reconciliation</b>Paste the statement's closing balance and see if the total matches.</div>
     </div>
   </section>
 
   <footer>
-    CSV Fixer · Built by one person · <a href="https://hhhooo12345.github.io/hollebook/">main page</a>
+    CSV Fixer · Built by one person · files are parsed locally, never uploaded · <a href="https://hhhooo12345.github.io/hollebook/">main page</a>
   </footer>
 </div>
 
@@ -140,17 +137,15 @@
 
   var drop = document.getElementById('drop');
   var fileInput = document.getElementById('file');
-  var out = document.getElementById('out');
-  var kv = document.getElementById('kv');
-  var msgs = document.getElementById('msgs');
-  var tbody = document.getElementById('tbody');
-  var dlBtn = document.getElementById('dl');
-  var resetBtn = document.getElementById('reset');
-  var centsBox = document.getElementById('cents');
+  var controls = document.getElementById('controls');
+  var results = document.getElementById('results');
+  var fmtSel = document.getElementById('fmt');
+  var modeSel = document.getElementById('mode');
+  var dlAll = document.getElementById('dlall');
 
-  var state = { rows: [], warnings: [], fileName: '', raw: null };
+  var files = []; // { name, rows, cols, warnings, duplicateCount, total, parsed }
 
-  // ---------- CSV parsing (quotes, CRLF, BOM, delimiter sniff) ----------
+  /* ---------------- CSV parsing ---------------- */
   function sniffDelimiter(text) {
     var firstLines = text.split(/\r?\n/).slice(0, 5).join('\n');
     var candidates = [',', ';', '\t', '|'];
@@ -168,8 +163,7 @@
       var ch = text[i];
       if (inQuotes) {
         if (ch === '"') {
-          if (text[i + 1] === '"') { field += '"'; i++; }
-          else { inQuotes = false; }
+          if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
         } else { field += ch; }
       } else {
         if (ch === '"') { inQuotes = true; }
@@ -183,12 +177,11 @@
     return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
   }
 
-  // ---------- Amount parsing ----------
+  /* ---------------- value parsing ---------------- */
   function parseAmount(raw) {
     if (raw == null) return null;
     var s = String(raw).trim();
     if (!s) return null;
-    // remove currency symbols, letters, spaces, non-breaking spaces
     s = s.replace(/[\u00A0\s]/g, '');
     s = s.replace(/^[A-Za-z]{2,3}/, '').replace(/[A-Za-z]+$/, '');
     s = s.replace(/[$€£¥₩₹]/g, '');
@@ -196,16 +189,13 @@
     if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
     if (/-$/.test(s)) { negative = true; s = s.replace(/-$/, ''); }
     if (/^-/.test(s)) { negative = true; s = s.replace(/^-/, ''); }
-    // decide decimal separator
-    var lastComma = s.lastIndexOf(',');
-    var lastDot = s.lastIndexOf('.');
+    var lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
     if (lastComma > -1 && lastDot > -1) {
-      if (lastComma > lastDot) { s = s.replace(/\./g, '').replace(',', '.'); } // 1.234,56
-      else { s = s.replace(/,/g, ''); }                                        // 1,234.56
+      if (lastComma > lastDot) { s = s.replace(/\./g, '').replace(',', '.'); }
+      else { s = s.replace(/,/g, ''); }
     } else if (lastComma > -1) {
-      var afterComma = s.length - lastComma - 1;
-      if (afterComma === 2 && s.split(',').length === 2) { s = s.replace(',', '.'); } // 45,00
-      else { s = s.replace(/,/g, ''); }                                              // 1,234
+      if (s.length - lastComma - 1 === 2 && s.split(',').length === 2) { s = s.replace(',', '.'); }
+      else { s = s.replace(/,/g, ''); }
     }
     s = s.replace(/[^0-9.]/g, '');
     if (!s || s === '.') return null;
@@ -214,19 +204,15 @@
     return negative ? -n : n;
   }
 
-  // ---------- Date parsing ----------
   var MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12 };
-
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
   function parseDate(raw) {
     if (raw == null) return null;
     var s = String(raw).trim();
     if (!s) return null;
-    // 2026-11-30 / 2026/11/30
     var m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
     if (m) return m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
-    // 30/11/2026 or 11/30/2026
     m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);
     if (m) {
       var a = +m[1], b = +m[2], y = +m[3];
@@ -234,35 +220,30 @@
       var day, mon;
       if (a > 12) { day = a; mon = b; }
       else if (b > 12) { day = b; mon = a; }
-      else { day = b; mon = a; } // ambiguous → assume US MM/DD
+      else { day = b; mon = a; }
       if (mon < 1 || mon > 12 || day < 1 || day > 31) return null;
       return y + '-' + pad2(mon) + '-' + pad2(day);
     }
-    // 30 Nov 2026 / Nov 30, 2026
     m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3,9})[\s,-]+(\d{2,4})/);
     if (m && MONTHS[m[2].toLowerCase().slice(0, 4)]) {
       var y2 = +m[3]; if (y2 < 100) y2 += 2000;
-      var mo = MONTHS[m[2].toLowerCase().slice(0, 4)];
-      return y2 + '-' + pad2(mo) + '-' + pad2(+m[1]);
+      return y2 + '-' + pad2(MONTHS[m[2].toLowerCase().slice(0, 4)]) + '-' + pad2(+m[1]);
     }
     m = s.match(/^([A-Za-z]{3,9})[\s-]+(\d{1,2}),?[\s-]+(\d{2,4})/);
     if (m && MONTHS[m[1].toLowerCase().slice(0, 4)]) {
       var y3 = +m[3]; if (y3 < 100) y3 += 2000;
-      var mo2 = MONTHS[m[1].toLowerCase().slice(0, 4)];
-      return y3 + '-' + pad2(mo2) + '-' + pad2(+m[2]);
+      return y3 + '-' + pad2(MONTHS[m[1].toLowerCase().slice(0, 4)]) + '-' + pad2(+m[2]);
     }
     return null;
   }
 
-  // ---------- Column detection ----------
-  var HEADER_WORDS = /date|description|amount|debit|credit|memo|details|balance|buchung|datum|betrag|umsatz|verwendungs|beschreib|valuta|fecha|concepto|importe|libell|montant|importo|data|descrizione/;
+  /* ---------------- column detection ---------------- */
+  var HEADER_WORDS = /date|description|amount|debit|credit|memo|details|balance|buchung|datum|betrag|umsatz|verwendungs|beschreib|valuta|fecha|concepto|importe|libell|montant|importo|descrizione/;
 
   function findHeader(rows) {
     for (var i = 0; i < Math.min(rows.length, 10); i++) {
-      var joined = rows[i].join(' ').toLowerCase();
-      if (HEADER_WORDS.test(joined)) return i;
+      if (HEADER_WORDS.test(rows[i].join(' ').toLowerCase())) return i;
     }
-    // no keyword header: if the first row has neither a date nor a number, treat it as a header
     if (rows.length) {
       var hasDate = false, hasNumber = false;
       for (var k = 0; k < rows[0].length; k++) {
@@ -276,65 +257,54 @@
 
   function detectColumns(header) {
     var h = header.map(function (c) { return String(c).toLowerCase().trim(); });
-    var idx = { date: -1, desc: -1, amount: -1, debit: -1, credit: -1, balance: -1, currency: -1 };
+    var idx = { date:-1, desc:-1, amount:-1, debit:-1, credit:-1, balance:-1, currency:-1, payee:-1 };
     h.forEach(function (c, i) {
       if (idx.date < 0 && /date|posted|buchung|datum|valuta|fecha|^data$|booked|created/.test(c)) idx.date = i;
       if (idx.balance < 0 && /balance|saldo|solde|kontostand/.test(c)) idx.balance = i;
-      if (idx.debit < 0 && /debit|withdraw|soll|out\b|paid out/.test(c)) idx.debit = i;
-      if (idx.credit < 0 && /credit|deposit|haben|^in\b|paid in/.test(c)) idx.credit = i;
+      if (idx.debit < 0 && /debit|withdraw|soll|paid out/.test(c)) idx.debit = i;
+      if (idx.credit < 0 && /credit|deposit|haben|paid in/.test(c)) idx.credit = i;
       if (idx.currency < 0 && /currency|ccy|währung|moneda|devise/.test(c)) idx.currency = i;
-      if (idx.desc < 0 && /desc|memo|details|payee|narrative|name|verwendungs|beschreib|libell|concepto|descrizione/.test(c)) idx.desc = i;
+      if (idx.payee < 0 && /payee|merchant|counterparty/.test(c)) idx.payee = i;
+      if (idx.desc < 0 && /desc|memo|details|narrative|name|verwendungs|beschreib|libell|concepto|descrizione/.test(c)) idx.desc = i;
       if (idx.amount < 0 && /amount|value|sum|betrag|umsatz|summe|montant|importe|importo/.test(c)) idx.amount = i;
     });
-    if (idx.amount < 0 && idx.debit < 0 && idx.credit < 0) {
-      // fall back: last numeric-looking column
-      idx.amount = header.length - 1;
-    }
+    if (idx.amount < 0 && idx.debit < 0 && idx.credit < 0) idx.amount = header.length - 1;
     return idx;
   }
 
+  /* ---------------- build rows ---------------- */
   function buildRows(rows, opts) {
     opts = opts || {};
     var warnings = [];
-    if (!rows.length) { warnings.push('The file looks empty.'); return { out: [], warnings: warnings }; }
+    if (!rows.length) return { out: [], warnings: ['File looks empty.'], cols: {} };
 
     var headerIdx = findHeader(rows);
     var hasHeader = headerIdx > 0 || HEADER_WORDS.test(String(rows[0].join(' ')).toLowerCase());
     var header = rows[hasHeader ? headerIdx : 0];
-    var dataStart = hasHeader ? headerIdx + 1 : 0;
+    var start = hasHeader ? headerIdx + 1 : 0;
     var cols = detectColumns(header);
 
-    var result = [];
-    var skipped = 0, noDate = 0, badAmount = 0;
+    var out = [], noDate = 0, noAmount = 0, cents = opts.cents;
 
-    for (var r = dataStart; r < rows.length; r++) {
+    for (var r = start; r < rows.length; r++) {
       var row = rows[r];
       if (!row || !row.length) continue;
 
-      var dateRaw = cols.date >= 0 ? row[cols.date] : null;
-      var date = parseDate(dateRaw);
+      var date = cols.date >= 0 ? parseDate(row[cols.date]) : null;
       if (!date) {
-        // try any date-looking cell
-        for (var k = 0; k < row.length; k++) {
-          var d = parseDate(row[k]);
-          if (d) { date = d; break; }
-        }
+        for (var k = 0; k < row.length; k++) { var d = parseDate(row[k]); if (d) { date = d; break; } }
       }
+      if (!date) { noDate++; continue; }
 
-      var amount = null;
-      if (cols.amount >= 0) amount = parseAmount(row[cols.amount]);
+      var amount = cols.amount >= 0 ? parseAmount(row[cols.amount]) : null;
       if (amount === null && (cols.debit >= 0 || cols.credit >= 0)) {
         var dv = cols.debit >= 0 ? parseAmount(row[cols.debit]) : null;
         var cv = cols.credit >= 0 ? parseAmount(row[cols.credit]) : null;
         if (dv != null && dv !== 0) amount = -Math.abs(dv);
         else if (cv != null && cv !== 0) amount = Math.abs(cv);
       }
-
-      // a transaction with no date is useless for bookkeeping -> skip it
-      if (!date) { noDate++; continue; }
-      if (amount === null) { skipped++; continue; }
-
-      if (opts.cents) { amount = Math.round(amount) / 100; }
+      if (amount === null) { noAmount++; continue; }
+      if (cents) amount = Math.round(amount) / 100;
 
       var desc = '';
       if (cols.desc >= 0 && row[cols.desc]) desc = String(row[cols.desc]).trim();
@@ -343,130 +313,250 @@
                i !== cols.balance && String(c).trim() !== '' && !parseDate(c) && parseAmount(c) === null;
       }).join(' ').trim();
 
-      result.push({ date: date, desc: desc.replace(/\s+/g, ' ').slice(0, 200), amount: amount });
+      var payee = (cols.payee >= 0 && row[cols.payee]) ? String(row[cols.payee]).trim() : '';
+
+      out.push({ date: date, desc: desc.replace(/\s+/g, ' ').slice(0, 200), payee: payee.slice(0, 120), amount: amount });
     }
 
-    if (cols.date < 0 && noDate > 0) {
-      warnings.push('No date column header recognised — dates were guessed from the data.');
-    }
-    if (noDate) warnings.push(noDate + ' row(s) skipped (no date found — often totals or blank rows).');
-    if (skipped) warnings.push(skipped + ' row(s) skipped (no amount found).');
+    if (noDate) warnings.push(noDate + ' row(s) skipped — no date found (totals or blank rows).');
+    if (noAmount) warnings.push(noAmount + ' row(s) skipped — no amount found.');
 
-    return { out: result, warnings: warnings, cols: cols, hasHeader: hasHeader };
-  }
-
-  function money(n) {
-    return (n < 0 ? '-' : '') + Math.abs(n).toFixed(2);
-  }
-
-  function esc(s) {
-    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function render(res, fileName) {
-    state.rows = res.out;
-    state.warnings = res.warnings;
-    state.fileName = fileName;
-
-    out.classList.remove('hidden');
-    kv.innerHTML =
-      '<div><b>File</b>' + esc(fileName) + '</div>' +
-      '<div><b>Rows converted</b>' + res.out.length + '</div>' +
-      '<div><b>Date column</b>' + (res.cols && res.cols.date >= 0 ? 'detected' : 'not found') + '</div>' +
-      '<div><b>Amount column</b>' +
-        (res.cols && res.cols.amount >= 0 ? 'single column'
-          : (res.cols && (res.cols.debit >= 0 || res.cols.credit >= 0) ? 'debit / credit merged' : 'not found')) +
-      '</div>';
-
-    var html = '';
-    if (centsBox && centsBox.checked) {
-      res.warnings = res.warnings.concat(['Amounts were divided by 100 (cents → units). Untick the box below if that is wrong.']);
-    }
-    if (!res.out.length) {
-      html += '<div class="msg bad">Nothing could be converted. Check that the file is a CSV and has a date and an amount.</div>';
-    } else if (res.warnings.length) {
-      html += '<div class="msg warn">Converted with notes: ' + esc(res.warnings.join(' ')) + '</div>';
-    } else {
-      html += '<div class="msg ok">Looks clean — ' + res.out.length + ' rows ready to download.</div>';
-    }
-    msgs.innerHTML = html;
-
-    tbody.innerHTML = res.out.slice(0, 8).map(function (r) {
-      return '<tr><td>' + esc(r.date) + '</td><td title="' + esc(r.desc) + '">' + esc(r.desc) +
-             '</td><td class="' + (r.amount < 0 ? 'neg' : '') + '">' + money(r.amount) + '</td></tr>';
-    }).join('');
-
-    dlBtn.disabled = !res.out.length;
-  }
-
-  function toCSV(rows) {
-    var lines = ['Date,Description,Amount'];
-    rows.forEach(function (r) {
-      var d = '"' + String(r.desc).replace(/"/g, '""') + '"';
-      lines.push(r.date + ',' + d + ',' + money(r.amount));
+    // duplicate detection
+    var seen = {}, dupes = 0;
+    out.forEach(function (x) {
+      var key = x.date + '|' + x.amount.toFixed(2) + '|' + x.desc.toLowerCase();
+      if (seen[key]) { dupes++; x.dupe = true; } else { seen[key] = true; }
     });
+    if (dupes) warnings.push(dupes + ' duplicate row(s) found (same date, amount and description).');
+
+    var total = out.reduce(function (s, x) { return s + x.amount; }, 0);
+
+    return { out: out, warnings: warnings, cols: cols, total: total, dupes: dupes };
+  }
+
+  /* ---------------- cents detection ----------------
+     Only treat amounts as minor units when the export has a currency column AND
+     almost every raw amount is a bare integer (that is what Stripe/PayPal exports
+     look like). Bank CSVs with a currency column keep real decimals. */
+  function looksLikeCents(rows, cols) {
+    if (!cols || cols.currency < 0) return false;
+    var idx = cols.amount >= 0 ? cols.amount : (cols.debit >= 0 ? cols.debit : cols.credit);
+    if (idx < 0) return false;
+
+    var headerIdx = findHeader(rows);
+    var hasHeader = headerIdx > 0 || HEADER_WORDS.test(String(rows[0].join(' ')).toLowerCase());
+    var start = hasHeader ? headerIdx + 1 : 0;
+
+    var checked = 0, integerLike = 0;
+    for (var r = start; r < rows.length && checked < 40; r++) {
+      var raw = rows[r] && rows[r][idx];
+      if (raw == null) continue;
+      var s = String(raw).trim().replace(/[\u00A0\s]/g, '').replace(/[$€£¥₩₹]/g, '').replace(/[()]/g, '').replace(/^-/, '');
+      if (!s) continue;
+      checked++;
+      if (/^\d+$/.test(s)) integerLike++;
+    }
+    return checked > 0 && integerLike / checked >= 0.8;
+  }
+
+  /* ---------------- output builders ---------------- */
+  function money(n) { return (n < 0 ? '-' : '') + Math.abs(n).toFixed(2); }
+  function csvCell(s) { var t = String(s == null ? '' : s); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }
+
+  function buildOutput(rows, fmt, mode) {
+    var lines = [];
+    if (fmt === 'qbo' || fmt === 'generic') {
+      if (mode === 'debitcredit') {
+        lines.push('Date,Description,Debit,Credit');
+        rows.forEach(function (r) {
+          lines.push([r.date, csvCell(r.desc), r.amount < 0 ? money(Math.abs(r.amount)) : '', r.amount >= 0 ? money(r.amount) : ''].join(','));
+        });
+      } else {
+        lines.push('Date,Description,Amount');
+        rows.forEach(function (r) { lines.push([r.date, csvCell(r.desc), money(r.amount)].join(',')); });
+      }
+    } else if (fmt === 'xero') {
+      lines.push('Date,Amount,Payee,Description,Reference');
+      rows.forEach(function (r) {
+        lines.push([r.date, money(r.amount), csvCell(r.payee), csvCell(r.desc), ''].join(','));
+      });
+    }
     return lines.join('\r\n');
   }
 
-  function readFile(file) {
-    var reader = new FileReader();
-    reader.onload = function (e) {
-      var text = String(e.target.result).replace(/^\uFEFF/, '');
-      var delimiter = sniffDelimiter(text);
-      var rows = parseCSV(text, delimiter);
-      state.raw = rows;
-
-      // if the export has a currency column, amounts are usually in minor units (cents)
-      var probe = buildRows(rows, {});
-      var autoCents = !!(probe.cols && probe.cols.currency >= 0);
-      centsBox.checked = autoCents;
-
-      var res = buildRows(rows, { cents: autoCents });
-      res.delimiter = delimiter;
-      res.autoCents = autoCents;
-      render(res, file.name);
-    };
-    reader.readAsText(file, 'utf-8');
+  function download(name, text) {
+    var blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
   }
 
-  // ---------- events ----------
+  function outName(orig, fmt) {
+    var base = String(orig || 'export').replace(/\.(csv|txt)$/i, '');
+    var suffix = fmt === 'xero' ? '-xero' : (fmt === 'generic' ? '-clean' : '-qbo');
+    return base + suffix + '.csv';
+  }
+
+  /* ---------------- render ---------------- */
+  function render() {
+    var fmt = fmtSel.value, mode = modeSel.value;
+    var html = '';
+
+    if (!files.length) { results.innerHTML = ''; controls.classList.add('hidden'); return; }
+    controls.classList.remove('hidden');
+
+    files.forEach(function (f, i) {
+      var status = f.parsed.out.length
+        ? '<span class="pill ok">' + f.parsed.out.length + ' rows</span>'
+        : '<span class="pill bad">nothing converted</span>';
+      if (f.parsed.dupes) status += ' <span class="pill warn">' + f.parsed.dupes + ' duplicates</span>';
+
+      html += '<div class="filecard">';
+      html += '<h3><span class="nm">' + escapeHtml(f.name) + '</span>' + status + '</h3>';
+      html += '<div class="mini">Total: <b>' + money(f.parsed.total) + '</b> · Date column: ' +
+        (f.parsed.cols.date >= 0 ? 'detected' : 'guessed') +
+        ' · Amount: ' + (f.parsed.cols.amount >= 0 ? 'single column' :
+          ((f.parsed.cols.debit >= 0 || f.parsed.cols.credit >= 0) ? 'debit/credit merged' : 'guessed')) + '</div>';
+
+      if (f.parsed.out.length) {
+        html += '<div class="scroll"><table><thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead><tbody>';
+        f.parsed.out.slice(0, 6).forEach(function (r) {
+          html += '<tr><td>' + r.date + '</td><td title="' + escapeHtml(r.desc) + '">' + escapeHtml(r.desc) +
+                  '</td><td class="' + (r.amount < 0 ? 'neg' : '') + '">' + money(r.amount) + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+      }
+
+      if (f.parsed.warnings.length) {
+        html += '<div class="msg warn">' + escapeHtml(f.parsed.warnings.join(' ')) + '</div>';
+      }
+
+      html += '<div class="reconrow">' +
+        '<input type="text" class="recon-input" data-idx="' + i + '" placeholder="Statement closing balance (optional)" value="' +
+        escapeHtml(f.balanceRaw || '') + '">' +
+        '<span class="mini">compare the rows total against the statement</span></div>';
+
+      html += '<div class="msg ' + (f.recon ? (f.recon.ok ? 'ok' : 'bad') : 'ok') + '" id="recon-' + i + '"' +
+        (f.recon ? '' : ' style="display:none"') + '>' + (f.recon ? escapeHtml(f.recon.text) : '') + '</div>';
+
+      html += '<div class="actions">';
+      if (f.parsed.out.length) {
+        html += '<button class="small" data-dl="' + i + '">Download this file</button>';
+      }
+      html += '<button class="small" data-remove="' + i + '">Remove</button>';
+      html += '</div></div>';
+    });
+
+    results.innerHTML = html;
+
+    results.querySelectorAll('[data-dl]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = +b.getAttribute('data-dl');
+        download(outName(files[i].name, fmt), buildOutput(files[i].parsed.out, fmt, mode));
+      });
+    });
+    results.querySelectorAll('[data-remove]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        files.splice(+b.getAttribute('data-remove'), 1);
+        render();
+      });
+    });
+
+    results.querySelectorAll('.recon-input').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        var i = +inp.getAttribute('data-idx');
+        if (!files[i]) return;
+        files[i].balanceRaw = inp.value;
+        reconcile(files[i]);
+        var box = document.getElementById('recon-' + i);
+        if (!box) return;
+        if (files[i].recon) {
+          box.textContent = files[i].recon.text;
+          box.className = 'msg ' + (files[i].recon.ok ? 'ok' : 'bad');
+          box.style.display = '';
+        } else {
+          box.style.display = 'none';
+        }
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function reconcile(f) {
+    var raw = String(f.balanceRaw || '').trim();
+    if (!raw) { f.recon = null; return; }
+    var target = parseAmount(raw);
+    if (target === null) { f.recon = { ok: false, text: 'The closing balance you typed is not a number.' }; return; }
+    var diff = Math.round((f.parsed.total - target) * 100) / 100;
+    if (Math.abs(diff) < 0.01) {
+      f.recon = { ok: true, text: 'Reconciled: rows total ' + money(f.parsed.total) + ', matches the closing balance.' };
+    } else {
+      f.recon = { ok: false, text: 'Does not reconcile: rows total ' + money(f.parsed.total) +
+        ', closing balance ' + money(target) + ' — difference ' + money(diff) + '.' };
+    }
+  }
+
+  /* ---------------- file handling ---------------- */
+  function handleFiles(list) {
+    var arr = Array.prototype.slice.call(list);
+    var pending = arr.length;
+    if (!pending) return;
+
+    arr.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var text = String(e.target.result).replace(/^\uFEFF/, '');
+        var delim = sniffDelimiter(text);
+        var rows = parseCSV(text, delim);
+
+        var probe = buildRows(rows, {});
+        var cents = looksLikeCents(rows, probe.cols);
+        var parsed = buildRows(rows, { cents: cents });
+        if (cents) parsed.warnings = parsed.warnings.concat(['Amounts look like minor units (cents) — divided by 100.']);
+
+        var f = { name: file.name, parsed: parsed, recon: null };
+        reconcile(f);
+        files.push(f);
+
+        pending--;
+        if (pending === 0) render();
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
   drop.addEventListener('click', function () { fileInput.click(); });
   drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
   drop.addEventListener('drop', function (e) {
     e.preventDefault(); drop.classList.remove('over');
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
   });
   fileInput.addEventListener('change', function () {
-    if (fileInput.files && fileInput.files[0]) readFile(fileInput.files[0]);
+    if (fileInput.files && fileInput.files.length) { handleFiles(fileInput.files); fileInput.value = ''; }
   });
 
-  resetBtn.addEventListener('click', function () {
-    out.classList.add('hidden');
-    fileInput.value = '';
-    state.rows = [];
-    state.raw = null;
-    centsBox.checked = false;
+  fmtSel.addEventListener('change', render);
+  modeSel.addEventListener('change', render);
+
+  dlAll.addEventListener('click', function () {
+    var fmt = fmtSel.value, mode = modeSel.value;
+    files.forEach(function (f, i) {
+      if (!f.parsed.out.length) return;
+      setTimeout(function () { download(outName(f.name, fmt), buildOutput(f.parsed.out, fmt, mode)); }, i * 350);
+    });
   });
 
-  centsBox.addEventListener('change', function () {
-    if (!state.raw) return;
-    var res = buildRows(state.raw, { cents: centsBox.checked });
-    render(res, state.fileName);
-  });
-
-  dlBtn.addEventListener('click', function () {
-    var blob = new Blob([toCSV(state.rows)], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'quickbooks-' + (state.fileName || 'export').replace(/\.csv$/i, '') + '.csv';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-  });
-
-  // expose for testing
-  window.__csvfixer = { parseCSV: parseCSV, parseAmount: parseAmount, parseDate: parseDate, buildRows: buildRows, toCSV: toCSV, sniffDelimiter: sniffDelimiter };
+  // testing hook
+  window.__csvfixer = {
+    parseCSV: parseCSV, sniffDelimiter: sniffDelimiter, parseAmount: parseAmount,
+    parseDate: parseDate, buildRows: buildRows, buildOutput: buildOutput, files: files
+  };
 })();
 </script>
 </body>
