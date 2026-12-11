@@ -4,139 +4,438 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSV Fixer — Turn bank exports into accounting-ready files</title>
-<meta name="description" content="Convert messy bank, Stripe and PayPal CSV exports into files QuickBooks and Xero accept. Runs entirely in your browser — your financial data never leaves your computer.">
+<meta name="description" content="Convert messy bank, Stripe and PayPal CSV exports into the three columns QuickBooks Online accepts. Runs entirely in your browser — your financial data never leaves your computer.">
 <style>
   :root{
     --bg:#fbfbfa; --ink:#15171a; --muted:#5f6672; --line:#e4e3df;
-    --accent:#1f6feb; --accent-dark:#1a5fca; --card:#ffffff; --soft:#f3f2ee;
+    --accent:#1f6feb; --accent-dark:#1a5fca; --card:#fff; --soft:#f3f2ee;
+    --warn:#b45309; --warn-bg:#fffbeb; --ok:#15803d; --bad:#b91c1c;
   }
   *{box-sizing:border-box}
-  body{
-    margin:0; background:var(--bg); color:var(--ink);
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Helvetica Neue",Arial,sans-serif;
-    line-height:1.6; -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:840px; margin:0 auto; padding:0 24px}
-  header{padding:26px 0}
-  .brand{display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.2px}
-  .dot{width:22px;height:22px;border-radius:6px;background:var(--accent);display:inline-block;position:relative}
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
+  header{padding:24px 0;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+  .dot{width:22px;height:22px;border-radius:6px;background:var(--accent);position:relative;display:inline-block}
   .dot:after{content:"";position:absolute;inset:6px;border:2px solid #fff;border-radius:2px}
-  .hero{padding:48px 0 36px}
-  h1{font-size:44px; line-height:1.15; letter-spacing:-1.2px; margin:0 0 18px; font-weight:800}
-  .lede{font-size:19px; color:var(--muted); margin:0 0 26px; max-width:640px}
-  .badges{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:34px}
-  .badge{font-size:13px; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--muted)}
-  .badge b{color:var(--ink)}
-  .drop{
-    border:2px dashed #cfcdc6; border-radius:16px; background:var(--card);
-    padding:44px 24px; text-align:center; transition:.15s;
-  }
-  .drop:hover{border-color:var(--accent); background:#fafcff}
-  .drop .icon{font-size:32px; margin-bottom:10px}
-  .drop p{margin:0 0 6px; font-weight:600}
+  .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff}
+  h1{font-size:40px;line-height:1.15;letter-spacing:-1.1px;margin:26px 0 14px;font-weight:800}
+  .lede{font-size:18px;color:var(--muted);margin:0 0 26px;max-width:660px}
+  .drop{border:2px dashed #cfcdc6;border-radius:16px;background:var(--card);padding:38px 22px;text-align:center;transition:.15s;cursor:pointer}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#f7faff}
+  .drop .big{font-size:30px;margin-bottom:8px}
+  .drop p{margin:0 0 4px;font-weight:600}
   .drop small{color:var(--muted)}
-  .cta{margin-top:18px; display:flex; gap:12px; flex-wrap:wrap}
-  a.btn{
-    display:inline-block; padding:14px 22px; border-radius:10px; text-decoration:none;
-    font-weight:650; font-size:16px;
-  }
-  .btn-primary{background:var(--accent); color:#fff}
-  .btn-primary:hover{background:var(--accent-dark)}
-  .btn-ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
-  .note{font-size:13px; color:var(--muted); margin-top:14px}
-  section{padding:52px 0; border-top:1px solid var(--line)}
-  h2{font-size:24px; letter-spacing:-.4px; margin:0 0 26px}
-  .grid{display:grid; gap:18px; grid-template-columns:repeat(3,1fr)}
-  @media(max-width:720px){.grid{grid-template-columns:1fr} h1{font-size:34px}}
-  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px}
-  .card h3{margin:0 0 8px; font-size:16px}
-  .card p{margin:0; color:var(--muted); font-size:14.5px}
-  .steps{counter-reset:s}
-  .step{display:flex; gap:14px; padding:14px 0; border-bottom:1px dashed var(--line)}
-  .step:last-child{border-bottom:0}
-  .num{flex:0 0 28px; height:28px; border-radius:50%; background:var(--soft); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px}
-  .step div p{margin:0; color:var(--muted); font-size:15px}
-  .step div b{display:block; margin-bottom:2px}
-  footer{padding:40px 0 60px; color:var(--muted); font-size:13px; border-top:1px solid var(--line)}
-  .honest{background:#fffbe8; border:1px solid #f0e6b8; border-radius:12px; padding:16px 18px; font-size:14px; color:#5c4d1a}
+  #file{display:none}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:20px}
+  .panel h2{font-size:16px;margin:0 0 12px}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+  .kv div{background:#fafaf8;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+  .kv b{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-bottom:2px}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+  .neg{color:var(--bad)}
+  .scroll{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .msg{border-radius:10px;padding:12px 14px;font-size:14px;margin-top:14px}
+  .msg.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+  .msg.warn{background:var(--warn-bg);border:1px solid #fde68a;color:#713f12}
+  .msg.bad{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-dark)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .hidden{display:none}
+  section{border-top:1px solid var(--line);margin-top:38px;padding-top:30px}
+  h3{font-size:18px;margin:0 0 14px}
+  .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .cols div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:14px;color:var(--muted)}
+  .cols b{display:block;color:var(--ink);margin-bottom:4px;font-size:14px}
+  footer{padding:34px 0 60px;color:var(--muted);font-size:13px;margin-top:30px;border-top:1px solid var(--line)}
+  a{color:var(--accent)}
+  @media(max-width:640px){h1{font-size:30px}}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header>
-    <div class="brand"><span class="dot"></span> CSV&nbsp;Fixer</div>
+    <div class="brand"><span class="dot"></span> CSV Fixer</div>
+    <span class="tag">Runs locally · nothing uploaded</span>
   </header>
 
-  <div class="hero">
-    <h1>Your bank CSV, fixed in one drop.</h1>
-    <p class="lede">
-      Turn messy bank, Stripe and PayPal exports into files QuickBooks and Xero actually accept —
-      correct dates, correct amounts, credits pointing the right way.
-      <b>Everything happens in your browser. Your financial data never leaves your computer.</b>
-    </p>
+  <h1>Your bank CSV, fixed in one drop.</h1>
+  <p class="lede">
+    Turn messy bank, Stripe and PayPal exports into the three columns QuickBooks Online accepts —
+    correct dates, correct amounts, credits pointing the right way.
+    <b>Everything happens in your browser. Your file never leaves this computer.</b>
+  </p>
 
-    <div class="badges">
-      <span class="badge">🔒 <b>No upload</b> — files stay local</span>
-      <span class="badge">💳 <b>Pay once</b> — no subscription</span>
-      <span class="badge">⚡ <b>No account</b> needed</span>
-    </div>
-
-    <div class="drop">
-      <div class="icon">📄</div>
-      <p>Drop your bank or Stripe CSV here</p>
-      <small>Beta opens soon — get on the list below</small>
-    </div>
-
-    <div class="cta">
-      <a class="btn btn-primary"
-         href="https://github.com/hhhooo12345/hollebook/issues/new?title=CSV+Fixer+early+access&body=I+want+early+access+to+CSV+Fixer.%0A%0AMy+bank+or+tool%3A+%0AWhat+goes+wrong+with+my+CSV%3A"
-         target="_blank" rel="noopener">Join the early access list →</a>
-      <a class="btn btn-ghost" href="#how">How it works</a>
-    </div>
-    <p class="note">Opening a GitHub issue is our lightweight "put me on the list" — no email required.</p>
+  <div class="drop" id="drop">
+    <div class="big">📄</div>
+    <p>Drop your CSV here, or click to choose a file</p>
+    <small>CSV from any bank, Stripe, PayPal or card issuer</small>
+    <input type="file" id="file" accept=".csv,.txt,text/csv">
   </div>
 
-  <section id="how">
-    <h2>How it works</h2>
-    <div class="steps">
-      <div class="step"><div class="num">1</div><div><b>Drop your export</b><p>Any bank, Stripe, PayPal or credit-card CSV — we read it locally.</p></div></div>
-      <div class="step"><div class="num">2</div><div><b>We detect the mess</b><p>Mixed date formats, "$1,234.56", "(45.00)", reversed credit signs, summary rows.</p></div></div>
-      <div class="step"><div class="num">3</div><div><b>Download a clean file</b><p>Date, Description, Amount — exactly the three columns bookkeeping software wants.</p></div></div>
+  <div id="out" class="hidden">
+    <div class="panel">
+      <h2>What we found</h2>
+      <div class="kv" id="kv"></div>
+      <div id="msgs"></div>
+
+      <h2 style="margin-top:18px">Preview (first 8 rows)</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Description</th><th>Amount</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="dl">Download QuickBooks CSV</button>
+        <button id="reset">Try another file</button>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h3>What it fixes</h3>
+    <div class="cols">
+      <div><b>Mixed date formats</b>30/11/2026, 11/30/2026, "30 Nov 2026" — all become 2026-11-30.</div>
+      <div><b>Messy amounts</b>$1,234.56, (45.00), 45.00-, 1.234,56 — all become a plain signed number.</div>
+      <div><b>Debit / Credit columns</b>Two columns with amounts? They get merged into one signed column.</div>
+      <div><b>Junk rows</b>Summary lines, blank rows, "Balance carried forward" — dropped.</div>
     </div>
   </section>
 
   <section>
-    <h2>Why people ask for this</h2>
-    <div class="grid">
-      <div class="card">
-        <h3>Manual entry is slow</h3>
-        <p>Copying rows by hand runs about 30–60 seconds per transaction. A hundred transactions is an hour gone.</p>
-      </div>
-      <div class="card">
-        <h3>Errors creep in</h3>
-        <p>Retyping transactions produces roughly 5–10% mistakes — and those show up at reconciliation time.</p>
-      </div>
-      <div class="card">
-        <h3>Cloud tools upload your data</h3>
-        <p>Most converters send your bank statements to their servers. This one can't — there is no server.</p>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Honest note</h2>
-    <div class="honest">
-      This is an early prototype built by one person, not a finished company.
-      The beta will support the three-column QuickBooks Online layout first, then Xero and QIF.
-      If your bank's export is weird, tell me — that's exactly what I need to know.
+    <h3>Why this exists</h3>
+    <div class="cols">
+      <div><b>No upload</b>Most converters send your statements to a server. This page has no server — the parsing runs in your browser.</div>
+      <div><b>No subscription</b>Planned as a one-time purchase. No account, no monthly fee.</div>
+      <div><b>Honest limits</b>We support the common three-column layout first. If your bank's export breaks it, tell us — that is the feedback we need.</div>
     </div>
   </section>
 
   <footer>
-    CSV Fixer · Built and hosted independently · <a href="https://hhhooo12345.github.io/hollebook/" style="color:inherit">back to main page</a>
+    CSV Fixer · Built by one person · <a href="https://hhhooo12345.github.io/hollebook/">main page</a>
   </footer>
-
 </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var drop = document.getElementById('drop');
+  var fileInput = document.getElementById('file');
+  var out = document.getElementById('out');
+  var kv = document.getElementById('kv');
+  var msgs = document.getElementById('msgs');
+  var tbody = document.getElementById('tbody');
+  var dlBtn = document.getElementById('dl');
+  var resetBtn = document.getElementById('reset');
+
+  var state = { rows: [], warnings: [], fileName: '' };
+
+  // ---------- CSV parsing (quotes, CRLF, BOM, delimiter sniff) ----------
+  function sniffDelimiter(text) {
+    var firstLines = text.split(/\r?\n/).slice(0, 5).join('\n');
+    var candidates = [',', ';', '\t', '|'];
+    var best = ',', bestCount = -1;
+    candidates.forEach(function (d) {
+      var c = (firstLines.match(new RegExp('\\' + d, 'g')) || []).length;
+      if (c > bestCount) { bestCount = c; best = d; }
+    });
+    return best;
+  }
+
+  function parseCSV(text, delimiter) {
+    var rows = [], field = '', row = [], inQuotes = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
+        } else { field += ch; }
+      } else {
+        if (ch === '"') { inQuotes = true; }
+        else if (ch === delimiter) { row.push(field); field = ''; }
+        else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else if (ch === '\r') { /* skip */ }
+        else { field += ch; }
+      }
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+  }
+
+  // ---------- Amount parsing ----------
+  function parseAmount(raw) {
+    if (raw == null) return null;
+    var s = String(raw).trim();
+    if (!s) return null;
+    // remove currency symbols, letters, spaces, non-breaking spaces
+    s = s.replace(/[\u00A0\s]/g, '');
+    s = s.replace(/^[A-Za-z]{2,3}/, '').replace(/[A-Za-z]+$/, '');
+    s = s.replace(/[$€£¥₩₹]/g, '');
+    var negative = false;
+    if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1); }
+    if (/-$/.test(s)) { negative = true; s = s.replace(/-$/, ''); }
+    if (/^-/.test(s)) { negative = true; s = s.replace(/^-/, ''); }
+    // decide decimal separator
+    var lastComma = s.lastIndexOf(',');
+    var lastDot = s.lastIndexOf('.');
+    if (lastComma > -1 && lastDot > -1) {
+      if (lastComma > lastDot) { s = s.replace(/\./g, '').replace(',', '.'); } // 1.234,56
+      else { s = s.replace(/,/g, ''); }                                        // 1,234.56
+    } else if (lastComma > -1) {
+      var afterComma = s.length - lastComma - 1;
+      if (afterComma === 2 && s.split(',').length === 2) { s = s.replace(',', '.'); } // 45,00
+      else { s = s.replace(/,/g, ''); }                                              // 1,234
+    }
+    s = s.replace(/[^0-9.]/g, '');
+    if (!s || s === '.') return null;
+    var n = parseFloat(s);
+    if (!isFinite(n)) return null;
+    return negative ? -n : n;
+  }
+
+  // ---------- Date parsing ----------
+  var MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, sept:9, oct:10, nov:11, dec:12 };
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function parseDate(raw) {
+    if (raw == null) return null;
+    var s = String(raw).trim();
+    if (!s) return null;
+    // 2026-11-30 / 2026/11/30
+    var m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+    if (m) return m[1] + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
+    // 30/11/2026 or 11/30/2026
+    m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);
+    if (m) {
+      var a = +m[1], b = +m[2], y = +m[3];
+      if (y < 100) y += 2000;
+      var day, mon;
+      if (a > 12) { day = a; mon = b; }
+      else if (b > 12) { day = b; mon = a; }
+      else { day = b; mon = a; } // ambiguous → assume US MM/DD
+      if (mon < 1 || mon > 12 || day < 1 || day > 31) return null;
+      return y + '-' + pad2(mon) + '-' + pad2(day);
+    }
+    // 30 Nov 2026 / Nov 30, 2026
+    m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3,9})[\s,-]+(\d{2,4})/);
+    if (m && MONTHS[m[2].toLowerCase().slice(0, 4)]) {
+      var y2 = +m[3]; if (y2 < 100) y2 += 2000;
+      var mo = MONTHS[m[2].toLowerCase().slice(0, 4)];
+      return y2 + '-' + pad2(mo) + '-' + pad2(+m[1]);
+    }
+    m = s.match(/^([A-Za-z]{3,9})[\s-]+(\d{1,2}),?[\s-]+(\d{2,4})/);
+    if (m && MONTHS[m[1].toLowerCase().slice(0, 4)]) {
+      var y3 = +m[3]; if (y3 < 100) y3 += 2000;
+      var mo2 = MONTHS[m[1].toLowerCase().slice(0, 4)];
+      return y3 + '-' + pad2(mo2) + '-' + pad2(+m[2]);
+    }
+    return null;
+  }
+
+  // ---------- Column detection ----------
+  var HEADER_WORDS = /date|description|amount|debit|credit|memo|details|balance|buchung|datum|betrag|umsatz|verwendungs|beschreib|valuta|fecha|concepto|importe|libell|montant|importo|data|descrizione/;
+
+  function findHeader(rows) {
+    for (var i = 0; i < Math.min(rows.length, 10); i++) {
+      var joined = rows[i].join(' ').toLowerCase();
+      if (HEADER_WORDS.test(joined)) return i;
+    }
+    // no keyword header: if the first row has neither a date nor a number, treat it as a header
+    if (rows.length) {
+      var hasDate = false, hasNumber = false;
+      for (var k = 0; k < rows[0].length; k++) {
+        if (parseDate(rows[0][k])) hasDate = true;
+        if (parseAmount(rows[0][k]) !== null) hasNumber = true;
+      }
+      if (!hasDate && !hasNumber) return 0;
+    }
+    return 0;
+  }
+
+  function detectColumns(header) {
+    var h = header.map(function (c) { return String(c).toLowerCase().trim(); });
+    var idx = { date: -1, desc: -1, amount: -1, debit: -1, credit: -1, balance: -1 };
+    h.forEach(function (c, i) {
+      if (idx.date < 0 && /date|posted|buchung|datum|valuta|fecha|^data$|booked/.test(c)) idx.date = i;
+      if (idx.balance < 0 && /balance|saldo|solde|kontostand/.test(c)) idx.balance = i;
+      if (idx.debit < 0 && /debit|withdraw|soll|out\b|paid out/.test(c)) idx.debit = i;
+      if (idx.credit < 0 && /credit|deposit|haben|^in\b|paid in/.test(c)) idx.credit = i;
+      if (idx.desc < 0 && /desc|memo|details|payee|narrative|name|verwendungs|beschreib|libell|concepto|descrizione/.test(c)) idx.desc = i;
+      if (idx.amount < 0 && /amount|value|sum|betrag|umsatz|summe|montant|importe|importo/.test(c)) idx.amount = i;
+    });
+    if (idx.amount < 0 && idx.debit < 0 && idx.credit < 0) {
+      // fall back: last numeric-looking column
+      idx.amount = header.length - 1;
+    }
+    return idx;
+  }
+
+  function buildRows(rows) {
+    var warnings = [];
+    if (!rows.length) { warnings.push('The file looks empty.'); return { out: [], warnings: warnings }; }
+
+    var headerIdx = findHeader(rows);
+    var hasHeader = headerIdx > 0 || HEADER_WORDS.test(String(rows[0].join(' ')).toLowerCase());
+    var header = rows[hasHeader ? headerIdx : 0];
+    var dataStart = hasHeader ? headerIdx + 1 : 0;
+    var cols = detectColumns(header);
+
+    var result = [];
+    var skipped = 0, noDate = 0, badAmount = 0;
+
+    for (var r = dataStart; r < rows.length; r++) {
+      var row = rows[r];
+      if (!row || !row.length) continue;
+
+      var dateRaw = cols.date >= 0 ? row[cols.date] : null;
+      var date = parseDate(dateRaw);
+      if (!date) {
+        // try any date-looking cell
+        for (var k = 0; k < row.length; k++) {
+          var d = parseDate(row[k]);
+          if (d) { date = d; break; }
+        }
+      }
+
+      var amount = null;
+      if (cols.amount >= 0) amount = parseAmount(row[cols.amount]);
+      if (amount === null && (cols.debit >= 0 || cols.credit >= 0)) {
+        var dv = cols.debit >= 0 ? parseAmount(row[cols.debit]) : null;
+        var cv = cols.credit >= 0 ? parseAmount(row[cols.credit]) : null;
+        if (dv != null && dv !== 0) amount = -Math.abs(dv);
+        else if (cv != null && cv !== 0) amount = Math.abs(cv);
+      }
+
+      // a transaction with no date is useless for bookkeeping -> skip it
+      if (!date) { noDate++; continue; }
+      if (amount === null) { skipped++; continue; }
+
+      var desc = '';
+      if (cols.desc >= 0 && row[cols.desc]) desc = String(row[cols.desc]).trim();
+      else desc = row.filter(function (c, i) {
+        return i !== cols.date && i !== cols.amount && i !== cols.debit && i !== cols.credit &&
+               i !== cols.balance && String(c).trim() !== '' && !parseDate(c) && parseAmount(c) === null;
+      }).join(' ').trim();
+
+      result.push({ date: date, desc: desc.replace(/\s+/g, ' ').slice(0, 200), amount: amount });
+    }
+
+    if (cols.date < 0 && noDate > 0) {
+      warnings.push('No date column header recognised — dates were guessed from the data.');
+    }
+    if (noDate) warnings.push(noDate + ' row(s) skipped (no date found — often totals or blank rows).');
+    if (skipped) warnings.push(skipped + ' row(s) skipped (no amount found).');
+
+    return { out: result, warnings: warnings, cols: cols, hasHeader: hasHeader };
+  }
+
+  function money(n) {
+    return (n < 0 ? '-' : '') + Math.abs(n).toFixed(2);
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function render(res, fileName) {
+    state.rows = res.out;
+    state.warnings = res.warnings;
+    state.fileName = fileName;
+
+    out.classList.remove('hidden');
+    kv.innerHTML =
+      '<div><b>File</b>' + esc(fileName) + '</div>' +
+      '<div><b>Rows converted</b>' + res.out.length + '</div>' +
+      '<div><b>Date column</b>' + (res.cols && res.cols.date >= 0 ? 'detected' : 'not found') + '</div>' +
+      '<div><b>Amount column</b>' +
+        (res.cols && res.cols.amount >= 0 ? 'single column'
+          : (res.cols && (res.cols.debit >= 0 || res.cols.credit >= 0) ? 'debit / credit merged' : 'not found')) +
+      '</div>';
+
+    var html = '';
+    if (!res.out.length) {
+      html += '<div class="msg bad">Nothing could be converted. Check that the file is a CSV and has a date and an amount.</div>';
+    } else if (res.warnings.length) {
+      html += '<div class="msg warn">Converted with notes: ' + esc(res.warnings.join(' ')) + '</div>';
+    } else {
+      html += '<div class="msg ok">Looks clean — ' + res.out.length + ' rows ready to download.</div>';
+    }
+    msgs.innerHTML = html;
+
+    tbody.innerHTML = res.out.slice(0, 8).map(function (r) {
+      return '<tr><td>' + esc(r.date) + '</td><td title="' + esc(r.desc) + '">' + esc(r.desc) +
+             '</td><td class="' + (r.amount < 0 ? 'neg' : '') + '">' + money(r.amount) + '</td></tr>';
+    }).join('');
+
+    dlBtn.disabled = !res.out.length;
+  }
+
+  function toCSV(rows) {
+    var lines = ['Date,Description,Amount'];
+    rows.forEach(function (r) {
+      var d = '"' + String(r.desc).replace(/"/g, '""') + '"';
+      lines.push(r.date + ',' + d + ',' + money(r.amount));
+    });
+    return lines.join('\r\n');
+  }
+
+  function readFile(file) {
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var text = String(e.target.result).replace(/^\uFEFF/, '');
+      var delimiter = sniffDelimiter(text);
+      var rows = parseCSV(text, delimiter);
+      var res = buildRows(rows);
+      res.delimiter = delimiter;
+      render(res, file.name);
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  // ---------- events ----------
+  drop.addEventListener('click', function () { fileInput.click(); });
+  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+  drop.addEventListener('drop', function (e) {
+    e.preventDefault(); drop.classList.remove('over');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files && fileInput.files[0]) readFile(fileInput.files[0]);
+  });
+
+  resetBtn.addEventListener('click', function () {
+    out.classList.add('hidden');
+    fileInput.value = '';
+    state.rows = [];
+  });
+
+  dlBtn.addEventListener('click', function () {
+    var blob = new Blob([toCSV(state.rows)], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'quickbooks-' + (state.fileName || 'export').replace(/\.csv$/i, '') + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  });
+
+  // expose for testing
+  window.__csvfixer = { parseCSV: parseCSV, parseAmount: parseAmount, parseDate: parseDate, buildRows: buildRows, toCSV: toCSV, sniffDelimiter: sniffDelimiter };
+})();
+</script>
 </body>
 </html>
