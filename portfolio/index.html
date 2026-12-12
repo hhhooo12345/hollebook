@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文档与数据自动化 · 案例</title>
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--line:#262b36;--fg:#e8ecf3;--dim:#8b97a8;--acc:#4f8cff;--ok:#22c55e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","Segoe UI",Arial,sans-serif;line-height:1.75}
+  .wrap{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+  h1{font-size:30px;margin:0 0 8px;letter-spacing:-.5px}
+  .sub{color:var(--dim);font-size:15px;margin-bottom:32px}
+  h2{font-size:16px;margin:34px 0 14px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0 0 10px;color:var(--dim);font-size:14px}
+  .tag{display:inline-block;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:0 6px 6px 0}
+  .card a{color:var(--acc);font-size:14px;text-decoration:none}
+  .card a:hover{text-decoration:underline}
+  .proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .proof div{background:#0b0e12;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px}
+  .proof b{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+  .proof span{font-size:16px;font-weight:700}
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+  .note{background:#0b0e12;border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--dim);font-size:13.5px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>文档与数据自动化 · 案例</h1>
+  <div class="sub">
+    把 PDF、表格、流水、报表变成可用的结构化数据。<b>全部本地处理，数据不上传</b>——适合对数据敏感的财务、法务、金融场景。
+  </div>
+
+  <h2>案例</h2>
+
+  <div class="card">
+    <h3>1. 银行流水 PDF → 结构化数据 / 合规检查</h3>
+    <p>银行导出的对账单格式各异：日期格式、金额符号、借贷分列、多页跨页。做成一个本地解析器，自动重建表格并输出标准字段，同时对"姓名、地址、期间、月均入账、异常大额、期末余额"等 10 项做检查。</p>
+    <div class="proof">
+      <div><b>实测</b><span>13 笔 / 6 个月</span></div>
+      <div><b>解析耗时</b><span>&lt; 2 秒</span></div>
+      <div><b>上传</b><span>无</span></div>
+    </div>
+    <p style="margin-top:12px"><a href="https://hhhooo12345.github.io/hollebook/proofcheck/" target="_blank">在线试用 →</a></p>
+    <span class="tag">pdf.js</span><span class="tag">坐标重建表格</span><span class="tag">纯前端</span>
+  </div>
+
+  <div class="card">
+    <h3>2. CSV / 多平台流水清洗与对账</h3>
+    <p>多平台、多币种、多格式的流水合并：统一日期与金额格式、借贷分列自动合并、重复行检测、余额核对、一键导出为 QuickBooks / Xero / 通用格式。</p>
+    <div class="proof">
+      <div><b>支持格式</b><span>5 种银行</span></div>
+      <div><b>批量</b><span>多文件</span></div>
+      <div><b>对账</b><span>逐份核余额</span></div>
+    </div>
+    <p style="margin-top:12px"><a href="https://hhhooo12345.github.io/hollebook/csv-fixer/" target="_blank">在线试用 →</a></p>
+    <span class="tag">批量</span><span class="tag">去重</span><span class="tag">多格式导出</span>
+  </div>
+
+  <div class="card">
+    <h3>3. 文档解析组件（可嵌入他人系统）</h3>
+    <p>把上面的解析能力抽成独立 JS 库，一个函数调用即可接入：传入 PDF，返回标准 JSON 与 CSV。可嵌入记账、贷款、报销、ERP 等系统，不需要自建服务器。</p>
+    <div class="proof">
+      <div><b>接入方式</b><span>1 个函数</span></div>
+      <div><b>依赖</b><span>pdf.js</span></div>
+      <div><b>运行</b><span>浏览器 / Node</span></div>
+    </div>
+    <span class="tag">JavaScript</span><span class="tag">Node</span><span class="tag">可商用授权</span>
+  </div>
+
+  <h2>能接的活</h2>
+  <div class="card">
+    <p style="margin:0">
+      · PDF / 扫描件 / 表格 转 Excel、CSV、数据库<br>
+      · 多平台流水合并、对账、报表自动化<br>
+      · Excel / 数据清洗 / 批量处理的脚本与工具<br>
+      · 把现有手工流程做成一个小工具或网页<br>
+      · 给现有系统加"文档解析"模块
+    </p>
+  </div>
+
+  <h2>做法与承诺</h2>
+  <div class="note">
+    · <b>先看样例再谈价</b>：你给一份脱敏样例，我先做出结果给你看<br>
+    · <b>本地运行</b>：涉及财务数据默认不上传服务器<br>
+    · <b>交付源码 + 使用说明</b>：以后同类文件你自己也能跑<br>
+    · <b>小 bug 免费修</b>：交付后约定时间内
+  </div>
+
+  <footer>
+    文档与数据自动化 · GitHub Pages 托管 · 全部案例可在线试用
+  </footer>
+</div>
+</body>
+</html>
