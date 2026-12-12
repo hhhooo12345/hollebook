@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProofCheck — will your bank statement be accepted?</title>
+<style>
+  :root{
+    --bg:#fbfbfa; --ink:#15171a; --muted:#5f6672; --line:#e4e3df; --card:#fff;
+    --accent:#1f6feb; --ok:#15803d; --okbg:#f0fdf4; --warn:#b45309; --warnbg:#fffbeb;
+    --bad:#b91c1c; --badbg:#fef2f2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.6;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:920px;margin:0 auto;padding:0 24px}
+  header{padding:22px 0;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:800;display:flex;align-items:center;gap:10px}
+  .dot{width:20px;height:20px;border-radius:6px;background:var(--accent);position:relative}
+  .dot:after{content:"";position:absolute;inset:5px;border:2px solid #fff;border-radius:2px}
+  .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff}
+  h1{font-size:34px;line-height:1.15;letter-spacing:-.8px;margin:20px 0 10px;font-weight:800}
+  .lede{color:var(--muted);font-size:16px;margin:0 0 22px;max-width:680px}
+  .drop{border:2px dashed #cfcdc6;border-radius:16px;background:var(--card);padding:34px 20px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:#f7faff}
+  .drop .big{font-size:28px;margin-bottom:6px}
+  .drop p{margin:0 0 4px;font-weight:600}
+  .drop small{color:var(--muted)}
+  #file{display:none}
+  .hidden{display:none}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+  h2{font-size:15px;margin:0 0 12px;letter-spacing:.2px}
+  .score{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+  .score .num{font-size:40px;font-weight:800;line-height:1}
+  .score .lbl{font-size:13px;color:var(--muted)}
+  .bar{height:8px;background:#eee;border-radius:99px;overflow:hidden;margin:10px 0 4px}
+  .bar i{display:block;height:100%;background:var(--ok);width:0}
+  .check{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .check:last-child{border-bottom:0}
+  .ico{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;margin-top:2px}
+  .ico.ok{background:var(--ok)} .ico.warn{background:var(--warn)} .ico.bad{background:var(--bad)}
+  .check .t{font-weight:600;font-size:14px}
+  .check .d{font-size:13px;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:4px}
+  .stat{background:#fafaf8;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat b{display:block;font-size:11.5px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+  .stat span{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  .scroll{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .neg{color:var(--bad)}
+  .msg{padding:10px 12px;border-radius:10px;font-size:13.5px;margin-top:12px}
+  .msg.bad{background:var(--badbg);border:1px solid #fecaca;color:#7f1d1d}
+  .msg.warn{background:var(--warnbg);border:1px solid #fde68a;color:#713f12}
+  .msg.ok{background:var(--okbg);border:1px solid #bbf7d0;color:#14532d}
+  button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 16px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  footer{padding:30px 0 50px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);margin-top:30px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span> ProofCheck</div>
+    <span class="tag">Runs locally · your statement is never uploaded</span>
+  </header>
+
+  <h1>Will your bank statement be accepted?</h1>
+  <p class="lede">
+    Visa officers, lenders and landlords reject statements for reasons people never see: a screenshot instead of a
+    bank-generated PDF, a missing address, six months that are actually five, a suspicious lump sum.
+    Drop your statement here and check it against the requirements — <b>everything runs in your browser</b>.
+  </p>
+
+  <div class="row" style="margin-bottom:12px">
+    <label style="font-size:13px;color:var(--muted)">Checking for</label>
+    <select id="country">
+      <option value="schengen">Schengen visa (FR/DE/IT/ES)</option>
+      <option value="uk">UK visa</option>
+      <option value="us">US visa (B1/B2)</option>
+      <option value="ca">Canada visa / study permit</option>
+      <option value="au">Australia visa</option>
+      <option value="nz">New Zealand visa</option>
+      <option value="jp">Japan visa</option>
+      <option value="sg">Singapore visa</option>
+      <option value="kr">South Korea visa</option>
+      <option value="hk">Hong Kong visa</option>
+      <option value="loan">Mortgage / loan application</option>
+    </select>
+  </div>
+
+  <div class="drop" id="drop">
+    <div class="big">📄</div>
+    <p>Drop your bank statement PDF here, or click to choose</p>
+    <small>Text-based PDF from your bank · nothing is uploaded</small>
+    <input type="file" id="file" accept="application/pdf,.pdf">
+  </div>
+
+  <div id="out" class="hidden">
+    <div class="panel">
+      <div class="score">
+        <div class="num" id="scoreNum">—</div>
+        <div>
+          <div class="lbl" id="scoreLbl">Checking…</div>
+          <div class="bar"><i id="scoreBar"></i></div>
+        </div>
+      </div>
+      <div id="verdict"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Checks</h2>
+      <div id="checks"></div>
+    </div>
+
+    <div class="panel">
+      <h2>What we read from your statement</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Transactions detected (first 15)</h2>
+      <div class="scroll">
+        <table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Balance</th></tr></thead>
+        <tbody id="txns"></tbody></table>
+      </div>
+      <div class="actions">
+        <button class="primary" id="report">Download report (HTML)</button>
+        <button id="again">Check another file</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div style="max-width:760px">
+      <b>What this is:</b> a document format and completeness check. It is <b>not</b> visa or
+      immigration advice, and it does not predict whether an application will be approved.
+      Decisions belong to the consulate, bank or lender.
+    </div>
+    <div style="margin-top:10px">ProofCheck · local-only parsing · no uploads, no accounts, no tracking</div>
+  </footer>
+
+  <!-- 解锁弹窗 -->
+  <div id="modal" class="hidden" style="position:fixed;inset:0;background:rgba(15,17,20,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50">
+    <div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:24px">
+      <h2 style="margin:0 0 8px;font-size:18px">Unlock the full report</h2>
+      <p style="color:#5f6672;font-size:14px;margin:0 0 16px">
+        You'll get every issue found, what to fix, and a printable report you can attach to your application.
+      </p>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:16px">
+        <span style="font-size:32px;font-weight:800">$9</span>
+        <span style="color:#5f6672;font-size:13px">one-time · no subscription</span>
+      </div>
+      <a id="payLink" href="#" style="display:block;text-align:center;background:#1f6feb;color:#fff;text-decoration:none;padding:13px;border-radius:10px;font-weight:700">Continue to payment</a>
+      <p id="payNote" style="color:#5f6672;font-size:12.5px;margin:12px 0 0"></p>
+      <button id="closeModal" style="margin-top:14px;width:100%">Not now</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as pdfjsLib from './vendor/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
+
+/* ---------------- country requirements ----------------
+   Universal checks are the same everywhere; only these parameters differ.
+   Anything marked "verify" has not been confirmed against an official source yet. */
+const COUNTRIES = {
+  schengen: { name:'Schengen visa', months:6, translation:true,  stamp:false, note:'Original bank-generated PDF; screenshots are rejected. Some consulates ask for a stamped version.' },
+  uk:       { name:'UK visa',      months:6, translation:false, stamp:false, note:'Online statements accepted if they show the bank logo and your name. verify' },
+  us:       { name:'US visa',      months:6, translation:true,  stamp:true,  note:'Bank-stamped paper is the most credible; online PDFs are accepted by some posts only. verify' },
+  ca:       { name:'Canada visa',  months:6, translation:true,  stamp:false, note:'4–6 months of statements typically requested. verify' },
+  au:       { name:'Australia visa', months:6, translation:true, stamp:false, note:'Funds must show steady monthly income, not one large deposit.' },
+  nz:       { name:'New Zealand visa', months:6, translation:true, stamp:false, note:'Same pattern as Australia: steady income beats a lump sum.' },
+  jp:       { name:'Japan visa',   months:6, translation:true,  stamp:false, note:'Bank certificate is often preferred over statements. verify' },
+  sg:       { name:'Singapore visa', months:6, translation:false, stamp:false, note:'verify' },
+  kr:       { name:'South Korea visa', months:6, translation:true, stamp:false, note:'verify' },
+  hk:       { name:'Hong Kong visa', months:6, translation:false, stamp:false, note:'verify' },
+  loan:     { name:'Loan application', months:3, translation:false, stamp:false, note:'Lenders usually want 3–6 months and will check for undisclosed debts.' },
+};
+
+/* ---------------- PDF text extraction ---------------- */
+async function extractPdf(arrayBuffer) {
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const pages = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    const items = tc.items
+      .filter(it => it.str && it.str.trim() !== '')
+      .map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0 }));
+    const ops = await page.getOperatorList();
+    // 检测图片绘制（用于判断"截图型 PDF"）
+    let imageOps = 0;
+    for (const fn of ops.fnArray) {
+      if (fn === pdfjsLib.OPS.paintImageXObject || fn === pdfjsLib.OPS.paintJpegXObject) imageOps++;
+    }
+    pages.push({ page: p, items, imageOps });
+  }
+  return { numPages: pdf.numPages, pages };
+}
+
+function groupLines(items, tol = 3) {
+  const sorted = items.slice().sort((a, b) => (b.y - a.y) || (a.x - b.x));
+  const lines = [];
+  for (const it of sorted) {
+    let line = lines.find(l => Math.abs(l.y - it.y) <= tol);
+    if (!line) { line = { y: it.y, items: [] }; lines.push(line); }
+    line.items.push(it);
+  }
+  lines.forEach(l => l.items.sort((a, b) => a.x - b.x));
+  return lines;
+}
+
+function lineText(line) {
+  let out = '';
+  let prevEnd = null;
+  for (const it of line.items) {
+    if (prevEnd !== null && it.x - prevEnd > 4) out += ' ';
+    out += it.str;
+    prevEnd = it.x + it.w;
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+/* ---------------- generic table reconstruction ----------------
+   No bank-specific parsers: cluster x positions into columns, y into rows. */
+function reconstructTable(pages) {
+  const rows = [];
+  for (const pg of pages) {
+    const lines = groupLines(pg.items);
+    for (const line of lines) {
+      const text = lineText(line);
+      if (!text) continue;
+      const tokens = line.items.map(it => it.str.trim()).filter(Boolean);
+      const row = { page: pg.page, y: line.y, text, tokens, cells: {} };
+      rows.push(row);
+    }
+  }
+
+  // X positions of every token → cluster into columns
+  const xs = [];
+  for (const r of rows) for (const t of r.tokens) xs.push(r.xOf ? 0 : 0); // placeholder
+  return rows;
+}
+
+/* 一行里"日期+描述"常被 pdf.js 合成一个块，这里把行首日期剥出来 */
+function expandToken(s) {
+  const out = [];
+  let t = String(s).trim();
+  if (!t) return out;
+  const dateRes = [
+    /^(\d{4}-\d{1,2}-\d{1,2})\b/,
+    /^(\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4})\b/,
+    /^(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{2,4})\b/,
+  ];
+  for (const re of dateRes) {
+    const m = t.match(re);
+    if (m) { out.push(m[1]); t = t.slice(m[0].length).trim(); break; }
+  }
+  if (t) out.push(t);
+  return out;
+}
+
+function tokenizeLine(line) {
+  const tokens = [];
+  for (const it of line.items) {
+    const parts = String(it.str).split(/\s{2,}/).map(s => s.trim()).filter(Boolean);
+    for (const p of parts) tokens.push(...expandToken(p));
+  }
+  return tokens;
+}
+
+/* ---------------- value parsing ---------------- */
+const MONTHS = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12 };
+
+function parseDate(s) {
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})$/);
+  if (m) {
+    let a = +m[1], b = +m[2], y = +m[3]; if (y < 100) y += 2000;
+    let d = a > 12 ? a : b, mo = a > 12 ? b : a;
+    return new Date(y, mo-1, d);
+  }
+  m = s.match(/^(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{2,4})$/);
+  if (m && MONTHS[m[2].toLowerCase().slice(0,4)]) {
+    let y = +m[3]; if (y < 100) y += 2000;
+    return new Date(y, MONTHS[m[2].toLowerCase().slice(0,4)]-1, +m[1]);
+  }
+  return null;
+}
+
+function parseMoney(s) {
+  if (!s) return null;
+  let t = String(s).replace(/[\s\u00A0]/g, '').replace(/[$€£¥]/g, '');
+  if (!/[\d]/.test(t)) return null;
+  let neg = false;
+  if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1); }
+  if (/-$/.test(t)) { neg = true; t = t.replace(/-$/, ''); }
+  if (/^-/.test(t)) { neg = true; t = t.replace(/^-/, ''); }
+  t = t.replace(/,/g, '');
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = parseFloat(t);
+  return neg ? -n : n;
+}
+
+// 从文本里找明确的期末余额
+function a_closing(text) {
+  const m = text.match(/(closing\s*balance|balance\s*carried\s*forward|ending\s*balance)\s*[:：]?\s*\(?(-?[\d,]+(?:\.\d{2})?)\)?/i);
+  if (!m) return null;
+  let raw = m[2];
+  const neg = raw.startsWith('-') || /\(\s*-?[\d,]/.test(m[0]);
+  raw = raw.replace(/[(),\-\s]/g, '');
+  const n = parseFloat(raw);
+  if (!isFinite(n)) return null;
+  return neg ? -n : n;
+}
+
+/* ---------------- checks ---------------- */
+function analyse(pages) {
+  const allText = pages.map(p => groupLines(p.items).map(lineText).join('\n')).join('\n');
+  const imageOps = pages.reduce((s, p) => s + p.imageOps, 0);
+  const textChars = pages.reduce((s, p) => s + p.items.reduce((a, it) => a + it.str.length, 0), 0);
+
+  // transactions: lines containing a date and at least one amount
+  const txns = [];
+  for (const pg of pages) {
+    for (const line of groupLines(pg.items)) {
+      const tokens = tokenizeLine(line);
+      let date = null, dateIdx = -1;
+      for (let i = 0; i < Math.min(tokens.length, 3); i++) {
+        const d = parseDate(tokens[i].replace(/,/g, ''));
+        if (d) { date = d; dateIdx = i; break; }
+      }
+      if (!date) continue;
+      const nums = [];
+      tokens.forEach((t, i) => {
+        if (i <= dateIdx) return;
+        const v = parseMoney(t);
+        if (v !== null) nums.push(v);
+      });
+      if (!nums.length) continue;
+      const amount = nums.length >= 2 ? nums[0] : nums[0];
+      const balance = nums.length >= 2 ? nums[nums.length - 1] : null;
+      const desc = tokens.slice(dateIdx + 1).filter(t => parseMoney(t) === null).join(' ');
+      txns.push({ date, desc, amount, balance });
+    }
+  }
+
+  // monthly credits
+  const byMonth = {};
+  for (const t of txns) {
+    if (t.amount > 0) {
+      const k = t.date.getFullYear() + '-' + String(t.date.getMonth() + 1).padStart(2, '0');
+      byMonth[k] = (byMonth[k] || 0) + t.amount;
+    }
+  }
+  const months = Object.keys(byMonth).sort();
+  const credits = months.map(k => byMonth[k]);
+  const positiveCredits = credits.filter(c => c > 0);
+  const mean = positiveCredits.length ? positiveCredits.reduce((a, b) => a + b, 0) / positiveCredits.length : 0;
+  const variance = positiveCredits.length
+    ? positiveCredits.reduce((a, b) => a + (b - mean) ** 2, 0) / positiveCredits.length : 0;
+  const cv = mean > 0 ? Math.sqrt(variance) / mean : 0;
+
+  const creditAmounts = txns.filter(t => t.amount > 0).map(t => t.amount).sort((a, b) => a - b);
+  const medianCredit = creditAmounts.length ? creditAmounts[Math.floor(creditAmounts.length / 2)] : 0;
+  const maxCredit = creditAmounts.length ? creditAmounts[creditAmounts.length - 1] : 0;
+
+  let minDate = null, maxDate = null;
+  for (const t of txns) {
+    if (!minDate || t.date < minDate) minDate = t.date;
+    if (!maxDate || t.date > maxDate) maxDate = t.date;
+  }
+  const spanMonths = (minDate && maxDate)
+    ? (maxDate.getFullYear() - minDate.getFullYear()) * 12 + (maxDate.getMonth() - minDate.getMonth()) + 1
+    : 0;
+
+  const lastBalance = (() => {
+    // 优先用文件里明确写的 "Closing Balance: X"
+    const m = a_closing(allText);
+    if (m !== null) return m;
+    const withBal = txns.filter(t => t.balance !== null);
+    return withBal.length ? withBal[withBal.length - 1].balance : null;
+  })();
+
+  const currency = /(USD|EUR|GBP|CNY|RMB|JPY|AUD|CAD|SGD|HKD|KRW|NZD)/i.exec(allText)
+    ? (allText.match(/(USD|EUR|GBP|CNY|RMB|JPY|AUD|CAD|SGD|HKD|KRW|NZD)/i)[1]).toUpperCase()
+    : (/[$€£¥]/.test(allText) ? allText.match(/[$€£¥]/)[0] : null);
+
+  return {
+    allText, txns, imageOps, textChars, months, credits, cv, mean,
+    medianCredit, maxCredit, minDate, maxDate, spanMonths, lastBalance, currency,
+  };
+}
+
+function runChecks(a, country) {
+  const req = COUNTRIES[country];
+  const out = [];
+  const add = (level, title, detail) => out.push({ level, title, detail });
+
+  // 1. text-based vs screenshot
+  if (a.textChars < 150 && a.imageOps > 0) {
+    add('bad', 'Looks like a scan or screenshot', 'Almost no text could be read and the pages are images. Visa officers reject screenshots — download the PDF from online banking instead.');
+  } else if (a.imageOps > 0 && a.textChars < 600) {
+    add('warn', 'Partly image-based', 'Some pages contain images instead of text. Check that the bank-generated version is being used.');
+  } else {
+    add('ok', 'Text-based PDF', 'The statement is machine-generated text, which is what officers expect.');
+  }
+
+  // 2. holder name
+  const nameLine = a.allText.split('\n').find(l => /(account\s*holder|holder\s*name|account\s*name|name\s*:)/i.test(l));
+  const hasName = !!nameLine || /\b(mr|mrs|ms|dr)\b\.?\s+[A-Z][a-z]+/i.test(a.allText);
+  add(hasName ? 'ok' : 'bad', 'Account holder name',
+    hasName ? ('Found: ' + (nameLine ? nameLine.trim().slice(0, 80) : 'a personal name'))
+            : 'No clear account holder name. It must match your passport exactly.');
+
+  // 3. address
+  const addr = /(\d{1,5}\s+[A-Za-z].{0,40}(street|st\.?|road|rd\.?|avenue|ave\.?|lane|drive|blvd|boulevard))|(postal|zip)\s*code|(\b[A-Z]{1,2}\d{1,2}[A-Z]?\s?\d[A-Z]{2}\b)/i.test(a.allText);
+  add(addr ? 'ok' : 'warn', 'Address shown',
+    addr ? 'An address was found on the statement.' : 'No address found. Some consulates require the statement to show your address.');
+
+  // 4. bank identity
+  const bank = /(bank|banking|chase|citi|hsbc|barclays|lloyds|santander|deutsche|bnp|ubs|dbs|ocbc|mizuho|mufg|smbc|wells fargo|bank of america|ing|rabobank|credit agricole|unicredit)/i.test(a.allText);
+  add(bank ? 'ok' : 'warn', 'Bank name / logo',
+    bank ? 'Bank identity found in the document.' : 'Could not find a bank name. The statement should clearly identify the issuing bank.');
+
+  // 5. period length
+  if (a.spanMonths >= req.months) {
+    add('ok', 'Period covered: ' + a.spanMonths + ' months', 'Requirement: at least ' + req.months + ' months.');
+  } else if (a.spanMonths > 0) {
+    add('bad', 'Period covered: only ' + a.spanMonths + ' months',
+      'This application needs at least ' + req.months + ' months of transactions.');
+  } else {
+    add('bad', 'No transaction dates found', 'The statement period could not be determined.');
+  }
+
+  // 6. regular income
+  if (a.credits.length >= 2 && a.cv <= 0.25) {
+    add('ok', 'Regular monthly income', 'Monthly credits are consistent (variation ' + Math.round(a.cv * 100) + '%).');
+  } else if (a.credits.length >= 2) {
+    add('warn', 'Income is irregular', 'Monthly credits vary by ' + Math.round(a.cv * 100) + '%. Steady salary deposits are far more convincing than one-off transfers.');
+  } else {
+    add('warn', 'Not enough months to judge income', 'Only ' + a.credits.length + ' month(s) of credits detected.');
+  }
+
+  // 7. sudden large deposit / no regular income
+  if (a.credits.length === 1) {
+    add('warn', 'Only one deposit in the whole period',
+      'A single incoming transfer of ' + a.maxCredit.toFixed(2) +
+      ' with no regular income is one of the most common reasons statements are questioned.');
+  } else if (a.medianCredit > 0 && a.maxCredit > a.medianCredit * 3) {
+    add('warn', 'One deposit is much larger than the rest',
+      'Largest credit ' + a.maxCredit.toFixed(2) + ' vs typical ' + a.medianCredit.toFixed(2) +
+      '. A sudden lump sum can look like borrowed funds — be ready to explain it.');
+  } else {
+    add('ok', 'No suspicious lump sum', 'Credits are in line with each other.');
+  }
+
+  // 8. closing balance
+  if (a.lastBalance === null) {
+    add('warn', 'Closing balance not detected', 'Make sure the statement shows a running balance.');
+  } else if (a.lastBalance > 0) {
+    add('ok', 'Closing balance: ' + a.lastBalance.toFixed(2), 'Positive balance.');
+  } else {
+    add('bad', 'Closing balance is negative', 'A negative closing balance is a serious red flag for visa and loan applications.');
+  }
+
+  // 9. currency
+  add(a.currency ? 'ok' : 'warn', 'Currency',
+    a.currency ? ('Detected: ' + a.currency) : 'No currency identified. The statement should show the currency.');
+
+  // 10. transactions found
+  if (a.txns.length >= 5) {
+    add('ok', a.txns.length + ' transactions read', 'Enough rows to evaluate the statement.');
+  } else {
+    add('warn', 'Only ' + a.txns.length + ' transactions read',
+      'The layout may not be standard, or the PDF is not machine-readable.');
+  }
+
+  const bad = out.filter(x => x.level === 'bad').length;
+  const warn = out.filter(x => x.level === 'warn').length;
+  const score = Math.max(0, 100 - bad * 25 - warn * 8);
+
+  return { checks: out, bad, warn, score, req };
+}
+
+/* ---------------- 配置区（改这里就能接支付） ---------------- */
+const CONFIG = {
+  // 在这里填你的 Creem / Paddle / Stripe 支付链接；留空则显示"即将开放"
+  paymentUrl: '',
+  // 客服/收款后发解锁链接的联系方式
+  contactEmail: '',
+  // 手动解锁码：客户付款后，把 ?unlock=这个码 的链接发给他
+  unlockCode: 'pc-2026',
+};
+const FREE_CHECKS = 2;
+
+function isUnlocked() {
+  try {
+    const q = new URLSearchParams(location.search).get('unlock');
+    if (q && q === CONFIG.unlockCode) localStorage.setItem('pc_unlocked', '1');
+    return localStorage.getItem('pc_unlocked') === '1';
+  } catch (e) { return false; }
+}
+
+/* ---------------- UI ---------------- */
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+const out = document.getElementById('out');
+const countrySel = document.getElementById('country');
+
+function isoDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function money(n) { return n === null ? '—' : (n < 0 ? '-' : '') + Math.abs(n).toFixed(2); }
+
+let lastResult = null;
+
+async function handleFile(file) {
+  out.classList.add('hidden');
+  const buf = await file.arrayBuffer();
+  const doc = await extractPdf(buf);
+  const pages = doc.pages;
+  const a = analyse(pages);
+  a.numPages = doc.numPages;
+  const res = runChecks(a, countrySel.value);
+  lastResult = { file: file.name, a, res, country: countrySel.value, pages };
+  render(res, a, file.name);
+}
+
+function render(res, a, fileName) {
+  out.classList.remove('hidden');
+
+  document.getElementById('scoreNum').textContent = res.score;
+  document.getElementById('scoreLbl').textContent =
+    res.bad === 0 && res.warn === 0 ? 'Looks ready to submit' :
+    res.bad > 0 ? (res.bad + ' issue(s) that could get this rejected') :
+    (res.warn + ' point(s) worth fixing');
+
+  const bar = document.getElementById('scoreBar');
+  bar.style.width = res.score + '%';
+  bar.style.background = res.score >= 80 ? 'var(--ok)' : res.score >= 50 ? 'var(--warn)' : 'var(--bad)';
+
+  const v = document.getElementById('verdict');
+  v.className = 'msg ' + (res.bad === 0 ? 'ok' : 'bad');
+  v.innerHTML = res.bad === 0
+    ? '<b>No blocking issues found.</b> Requirement checked: ' + esc(res.req.name) + ' — ' + esc(res.req.note)
+    : '<b>' + res.bad + ' blocking issue(s) found.</b> Fix these before submitting. Requirement checked: ' +
+      esc(res.req.name) + ' — ' + esc(res.req.note);
+
+  const unlocked = isUnlocked();
+  const shown = unlocked ? res.checks : res.checks.slice(0, FREE_CHECKS);
+  let checksHtml = shown.map(c =>
+    '<div class="check"><div class="ico ' + c.level + '">' + (c.level === 'ok' ? '✓' : c.level === 'warn' ? '!' : '✕') + '</div>' +
+    '<div><div class="t">' + esc(c.title) + '</div><div class="d">' + esc(c.detail) + '</div></div></div>'
+  ).join('');
+
+  if (!unlocked) {
+    const hiddenCount = res.checks.length - shown.length;
+    checksHtml +=
+      '<div style="margin-top:14px;border:1px dashed #cfcdc6;border-radius:12px;padding:18px;text-align:center">' +
+        '<div style="font-weight:700;margin-bottom:6px">' + hiddenCount + ' more checks are locked</div>' +
+        '<div style="color:#5f6672;font-size:13.5px;margin-bottom:12px">' +
+          'Including the ones that most often cause a rejection — and exactly what to fix.' +
+        '</div>' +
+        '<button class="primary" id="unlockBtn">Unlock full report — $9</button>' +
+      '</div>';
+  }
+  document.getElementById('checks').innerHTML = checksHtml;
+
+  const unlockBtn = document.getElementById('unlockBtn');
+  if (unlockBtn) unlockBtn.addEventListener('click', openModal);
+
+  document.getElementById('stats').innerHTML = [
+    ['Transactions', a.txns.length],
+    ['Months covered', a.spanMonths || '—'],
+    ['Average monthly credit', a.mean ? a.mean.toFixed(2) : '—'],
+    ['Closing balance', a.lastBalance === null ? '—' : a.lastBalance.toFixed(2)],
+    ['Currency', a.currency || '—'],
+    ['Pages', a.numPages || '—'],
+  ].map(([k, v]) => '<div class="stat"><b>' + k + '</b><span>' + esc(v) + '</span></div>').join('');
+
+  document.getElementById('txns').innerHTML = a.txns.slice(0, 15).map(t =>
+    '<tr><td>' + isoDate(t.date) + '</td><td title="' + esc(t.desc) + '">' + esc(t.desc) +
+    '</td><td class="' + (t.amount < 0 ? 'neg' : '') + '">' + money(t.amount) + '</td><td>' + money(t.balance) + '</td></tr>'
+  ).join('') || '<tr><td colspan="4">No transactions detected.</td></tr>';
+}
+
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) { handleFile(fileInput.files[0]); fileInput.value = ''; }
+});
+countrySel.addEventListener('change', () => {
+  if (!lastResult || !lastResult.pages) return;
+  const a = analyse(lastResult.pages);
+  const res = runChecks(a, countrySel.value);
+  lastResult.a = a; lastResult.res = res; lastResult.country = countrySel.value;
+  render(res, a, lastResult.file);
+});
+
+document.getElementById('again').addEventListener('click', () => { out.classList.add('hidden'); });
+
+function openModal() {
+  const m = document.getElementById('modal');
+  m.classList.remove('hidden');
+  const link = document.getElementById('payLink');
+  const note = document.getElementById('payNote');
+  if (CONFIG.paymentUrl) {
+    link.href = CONFIG.paymentUrl;
+    link.textContent = 'Pay $9 and unlock';
+    link.style.opacity = '1';
+    link.style.pointerEvents = 'auto';
+    note.textContent = 'Secure checkout. Your unlock link is sent right after payment.';
+  } else {
+    link.href = '#';
+    link.textContent = 'Payment link coming soon';
+    link.style.opacity = '.55';
+    link.style.pointerEvents = 'none';
+    note.textContent = CONFIG.contactEmail
+      ? 'Email ' + CONFIG.contactEmail + ' and we will send a payment link within a few hours.'
+      : 'Payments are being set up. Try again shortly.';
+  }
+}
+document.getElementById('closeModal').addEventListener('click', () => {
+  document.getElementById('modal').classList.add('hidden');
+});
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target.id === 'modal') e.target.classList.add('hidden');
+});
+
+document.getElementById('report').addEventListener('click', () => {
+  if (!lastResult) return;
+  if (!isUnlocked()) { openModal(); return; }
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'proofcheck-report.html';
+  a.click();
+});
+
+// test hook
+window.__proofcheck = { extractPdf, analyse, runChecks, COUNTRIES, handleFile };
+</script>
+</body>
+</html>
